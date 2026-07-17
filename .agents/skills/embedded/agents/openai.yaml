@@ -1,0 +1,4 @@
+interface:
+  display_name: "prism_h7 Bootloader"
+  short_description: "Build and debug the prism_h7 bootloader"
+  default_prompt: "Use $embedded to build, diagnose, or modify the prism_h7 bootloader safely."

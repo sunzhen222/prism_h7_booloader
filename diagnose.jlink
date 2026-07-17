@@ -1,0 +1,9 @@
+device STM32H723ZG
+si SWD
+speed 100
+connect
+halt
+regs
+mem32 0x580244D0, 1
+mem32 0xE000ED24, 7
+q

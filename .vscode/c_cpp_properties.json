@@ -1,0 +1,47 @@
+{
+    "configurations": [
+        {
+            "name": "prism_h7_bootloader",
+            "defines": [
+                "USE_HAL_DRIVER",
+                "STM32H723xx",
+                "REDUCED_GL_PIXEL_FORMAT=REDUCED_GL_PIXEL_FORMAT_RGB565",
+                "NDEBUG"
+            ],
+            "compilerPath": "C:/msys64/mingw64/bin/arm-none-eabi-gcc.exe",
+            "compilerArgs": [
+                "-mcpu=cortex-m7",
+                "-mfpu=fpv5-d16",
+                "-mfloat-abi=hard"
+            ],
+            "cStandard": "c11",
+            "cppStandard": "c++17",
+            "intelliSenseMode": "windows-gcc-arm",
+            "compileCommands": "${workspaceFolder}/build/compile_commands.json",
+            "includePath": [
+                "${workspaceFolder}/src/core",
+                "${workspaceFolder}/src/driver",
+                "${workspaceFolder}/src/utils",
+                "${workspaceFolder}/src/fatfs",
+                "${workspaceFolder}/src/application",
+                "${workspaceFolder}/src/bootloader",
+                "${workspaceFolder}/src/cm_backtrace",
+                "${workspaceFolder}/src/components/checksum",
+                "${workspaceFolder}/src/components/quicklz",
+                "${workspaceFolder}/src/components/cjson",
+                "${workspaceFolder}/src/components/reduced_gl",
+                "${workspaceFolder}/third/ctaes",
+                "${workspaceFolder}/src/usb_device/App",
+                "${workspaceFolder}/src/usb_device/Target",
+                "${workspaceFolder}/src/usb_device/STM32_USB_Device_Library/Core/Inc",
+                "${workspaceFolder}/src/usb_device/STM32_USB_Device_Library/Class",
+                "${workspaceFolder}/src/usb_device/STM32_USB_Device_Library/Class/MSC/Inc",
+                "${workspaceFolder}/src/st_libs/STM32H7xx_HAL_Driver/Inc",
+                "${workspaceFolder}/src/st_libs/STM32H7xx_HAL_Driver/Inc/Legacy",
+                "${workspaceFolder}/src/st_libs/CMSIS/Device/ST/STM32H7xx/Include",
+                "${workspaceFolder}/src/st_libs/CMSIS/Include"
+            ]
+        }
+    ],
+    "version": 4
+}
