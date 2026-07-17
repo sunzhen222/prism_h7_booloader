@@ -97,6 +97,7 @@ static void JumpToApp(void)
     __set_MSP(stackPointer);
     __DSB();
     __ISB();
+    __enable_irq();
     appResetHandler();
 
     for (;;) {
