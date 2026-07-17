@@ -1,0 +1,7 @@
+#ifndef OTA_KEY_H
+#define OTA_KEY_H
+
+#define OTA_KEY_HEX "@OTA_KEY_HEX@"
+#define OTA_IV_HEX "@OTA_IV_HEX@"
+
+#endif

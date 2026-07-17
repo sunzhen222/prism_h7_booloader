@@ -30,6 +30,27 @@ set(HAL ${ST}/STM32H7xx_HAL_Driver)
 set(CMSIS ${ST}/CMSIS)
 set(USB ${SRC}/usb_device)
 
+set(OTA_KEY_FILE ${CMAKE_SOURCE_DIR}/tools/ota_file_maker/key.json)
+file(READ ${OTA_KEY_FILE} OTA_KEY_JSON)
+string(JSON OTA_KEY_HEX GET "${OTA_KEY_JSON}" keyHex)
+string(JSON OTA_IV_HEX GET "${OTA_KEY_JSON}" ivHex)
+string(LENGTH "${OTA_KEY_HEX}" OTA_KEY_HEX_LENGTH)
+string(LENGTH "${OTA_IV_HEX}" OTA_IV_HEX_LENGTH)
+if(NOT OTA_KEY_HEX_LENGTH EQUAL 64 OR
+        NOT OTA_KEY_HEX MATCHES "^[0-9A-Fa-f]+$")
+    message(FATAL_ERROR "Invalid AES-256 key in ${OTA_KEY_FILE}")
+endif()
+if(NOT OTA_IV_HEX_LENGTH EQUAL 32 OR
+        NOT OTA_IV_HEX MATCHES "^[0-9A-Fa-f]+$")
+    message(FATAL_ERROR "Invalid AES-CBC IV in ${OTA_KEY_FILE}")
+endif()
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/generated)
+configure_file(
+    ${BOOT}/ota_key.h.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/ota_key.h
+    @ONLY
+)
+
 set(SOURCES
     ${CORE}/main.c
     ${CORE}/boot_system.c
@@ -118,6 +139,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}/generated
     ${CORE} ${DRIVER} ${UTILS} ${FATFS} ${APP} ${BOOT}
     ${CM_BACKTRACE}
     ${COMP}/checksum ${COMP}/quicklz ${COMP}/cjson ${COMP}/reduced_gl

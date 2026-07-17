@@ -48,6 +48,11 @@ void RecoveryMode(void)
             g_refreshFileStatus = false;
             FsMount();
             CheckUpdateFile();
+            if (g_updateFileAvailable) {
+                printf("recovery: update.bin ready, rebooting to install\n");
+                HAL_Delay(20U);
+                NVIC_SystemReset();
+            }
             ShowMainMenu();
         }
     }

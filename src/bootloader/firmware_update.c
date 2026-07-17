@@ -12,6 +12,7 @@
 #include "drv_lcd.h"
 #include "ff.h"
 #include "main.h"
+#include "ota_key.h"
 #include "quicklz.h"
 #include "reduced_gl.h"
 #include "user_fs.h"
@@ -25,11 +26,6 @@ LV_FONT_DECLARE(lv_font_montserrat_14)
 
 static uint8_t g_fileUnit[FILE_UNIT_SIZE];
 static uint8_t g_dataUnit[DATA_UNIT_SIZE];
-
-static const char g_keyHex[] =
-    "6361b5a869a55ad68d7b01466905143ed"
-    "8396500a2a968169add94362257bc9e";
-static const char g_ivHex[] = "e72bee156fa8fe22e6958e485cfd923f";
 
 static bool ReadOtaInfo(const char *path, OtaFileInfo_t *info,
                         uint32_t *payloadOffset);
@@ -194,8 +190,8 @@ static bool ProcessPayload(const char *path, const OtaFileInfo_t *info,
     uint8_t iv[16];
     AES256_CBC_ctx aes;
 
-    if (!HexToBytes(g_keyHex, key, sizeof(key)) ||
-            !HexToBytes(g_ivHex, iv, sizeof(iv))) {
+    if (!HexToBytes(OTA_KEY_HEX, key, sizeof(key)) ||
+            !HexToBytes(OTA_IV_HEX, iv, sizeof(iv))) {
         return false;
     }
 
@@ -207,7 +203,7 @@ static bool ProcessPayload(const char *path, const OtaFileInfo_t *info,
     DrawProgressBarOnLcd(60U, 160U, 200U, 9U, 0U,
                          _COLOR_MAKE(50U, 50U, 50U));
 
-    while (fileOffset < fileEnd) {
+    for (uint32_t chunkIndex = 0U; fileOffset < fileEnd; chunkIndex++) {
         uint32_t compressedSize;
         uint32_t decompressedSize;
         uint32_t payloadSize;
@@ -216,6 +212,10 @@ static bool ProcessPayload(const char *path, const OtaFileInfo_t *info,
 
         result = f_read(&file, g_fileUnit, 16U, &bytesRead);
         if ((result != FR_OK) || (bytesRead != 16U)) {
+            printf("chunk %lu: header read failed at offset=%lu, "
+                   "result=%d, bytesRead=%u\n",
+                   (unsigned long)chunkIndex, (unsigned long)fileOffset,
+                   (int)result, (unsigned int)bytesRead);
             goto failed;
         }
         compressedCrc = crc32_ieee(compressedCrc, g_fileUnit, bytesRead);
@@ -226,11 +226,35 @@ static bool ProcessPayload(const char *path, const OtaFileInfo_t *info,
             AES256_CBC_decrypt(&aes, 1U, g_fileUnit, g_fileUnit);
         }
 
+        if (((g_fileUnit[0] & 0xC0U) != 0x40U) ||
+                (((g_fileUnit[0] >> 2U) & 0x03U) !=
+                 QLZ_COMPRESSION_LEVEL) ||
+                (((g_fileUnit[0] >> 4U) & 0x03U) !=
+                 (QLZ_STREAMING_BUFFER == 0 ? 0U :
+                  (QLZ_STREAMING_BUFFER == 100000 ? 1U :
+                   (QLZ_STREAMING_BUFFER == 1000000 ? 2U : 3U))))) {
+            printf("chunk %lu: quicklz header mismatch, flags=0x%02x, "
+                   "expectedLevel=%u, expectedStream=%u\n",
+                   (unsigned long)chunkIndex,
+                   (unsigned int)g_fileUnit[0],
+                   (unsigned int)QLZ_COMPRESSION_LEVEL,
+                   (unsigned int)(QLZ_STREAMING_BUFFER == 0 ? 0U :
+                                  (QLZ_STREAMING_BUFFER == 100000 ? 1U :
+                                   (QLZ_STREAMING_BUFFER == 1000000 ? 2U :
+                                    3U))));
+            goto failed;
+        }
+
         compressedSize = qlz_size_compressed((char *)g_fileUnit);
         decompressedSize = qlz_size_decompressed((char *)g_fileUnit);
         if ((compressedSize < 16U) || (compressedSize > FILE_UNIT_SIZE) ||
                 (decompressedSize == 0U) ||
                 (decompressedSize > DATA_UNIT_SIZE)) {
+            printf("chunk %lu: invalid header at offset=%lu, "
+                   "compressedSize=%lu, decompressedSize=%lu\n",
+                   (unsigned long)chunkIndex, (unsigned long)fileOffset,
+                   (unsigned long)compressedSize,
+                   (unsigned long)decompressedSize);
             goto failed;
         }
 
@@ -244,12 +268,22 @@ static bool ProcessPayload(const char *path, const OtaFileInfo_t *info,
         }
         if ((storedPayloadSize > (FILE_UNIT_SIZE - 16U)) ||
                 (storedPayloadSize > (fileEnd - fileOffset))) {
+            printf("chunk %lu: payload size overflow at offset=%lu, "
+                   "storedPayloadSize=%lu, remaining=%lu\n",
+                   (unsigned long)chunkIndex, (unsigned long)fileOffset,
+                   (unsigned long)storedPayloadSize,
+                   (unsigned long)(fileEnd - fileOffset));
             goto failed;
         }
 
         result = f_read(&file, g_fileUnit + 16U, storedPayloadSize,
                         &bytesRead);
         if ((result != FR_OK) || (bytesRead != storedPayloadSize)) {
+            printf("chunk %lu: payload read failed at offset=%lu, "
+                   "result=%d, bytesRead=%u, expected=%lu\n",
+                   (unsigned long)chunkIndex, (unsigned long)fileOffset,
+                   (int)result, (unsigned int)bytesRead,
+                   (unsigned long)storedPayloadSize);
             goto failed;
         }
         compressedCrc = crc32_ieee(compressedCrc, g_fileUnit + 16U,
@@ -267,16 +301,32 @@ static bool ProcessPayload(const char *path, const OtaFileInfo_t *info,
         if ((realSize != decompressedSize) ||
                 (outputSize > info->originalFileSize) ||
                 (realSize > (info->originalFileSize - outputSize))) {
+            printf("chunk %lu: decompress mismatch, realSize=%lu, "
+                   "decompressedSize=%lu, outputSize=%lu, "
+                   "originalFileSize=%lu\n",
+                   (unsigned long)chunkIndex, (unsigned long)realSize,
+                   (unsigned long)decompressedSize,
+                   (unsigned long)outputSize,
+                   (unsigned long)info->originalFileSize);
             goto failed;
         }
         if (((fileOffset < fileEnd) && (realSize != info->encodeUnit)) ||
                 (program && ((writeAddress % 32U) != 0U))) {
+            printf("chunk %lu: unit size mismatch, realSize=%lu, "
+                   "encodeUnit=%lu, program=%d, writeAddress=0x%08lx\n",
+                   (unsigned long)chunkIndex, (unsigned long)realSize,
+                   (unsigned long)info->encodeUnit, (int)program,
+                   (unsigned long)writeAddress);
             goto failed;
         }
         originalCrc = crc32_ieee(originalCrc, g_dataUnit, realSize);
 
         if (program && !InnerFlashProgram(writeAddress, g_dataUnit,
                                           realSize)) {
+            printf("chunk %lu: flash program failed at address=0x%08lx, "
+                   "size=%lu\n",
+                   (unsigned long)chunkIndex, (unsigned long)writeAddress,
+                   (unsigned long)realSize);
             goto failed;
         }
         writeAddress += realSize;
@@ -297,6 +347,20 @@ static bool ProcessPayload(const char *path, const OtaFileInfo_t *info,
     (void)f_close(&file);
     printf("payload crc=0x%08lx, firmware crc=0x%08lx\n",
            (unsigned long)compressedCrc, (unsigned long)originalCrc);
+    if (outputSize != info->originalFileSize) {
+        printf("output size mismatch: outputSize=%lu, expected=%lu\n",
+               (unsigned long)outputSize,
+               (unsigned long)info->originalFileSize);
+    }
+    if (compressedCrc != info->crc32) {
+        printf("payload crc mismatch: computed=0x%08lx, expected=0x%08lx\n",
+               (unsigned long)compressedCrc, (unsigned long)info->crc32);
+    }
+    if (originalCrc != info->originalCrc32) {
+        printf("firmware crc mismatch: computed=0x%08lx, expected=0x%08lx\n",
+               (unsigned long)originalCrc,
+               (unsigned long)info->originalCrc32);
+    }
     return (outputSize == info->originalFileSize) &&
            (compressedCrc == info->crc32) &&
            (originalCrc == info->originalCrc32);
