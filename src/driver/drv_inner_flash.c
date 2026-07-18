@@ -14,27 +14,23 @@ static bool RangeValid(uint32_t address, size_t length)
            (length <= (size_t)(INTERNAL_FLASH_END - address));
 }
 
-bool InnerFlashEraseApp(size_t firmwareSize)
+bool InnerFlashEraseSector(uint32_t address)
 {
     FLASH_EraseInitTypeDef erase = {0};
     uint32_t sectorError = 0U;
-    uint32_t firstSector;
-    uint32_t sectorCount;
     HAL_StatusTypeDef status;
 
-    if ((firmwareSize == 0U) || (firmwareSize > APP_FLASH_MAX_SIZE)) {
+    if (!RangeValid(address, 1U) ||
+            (((address - INTERNAL_FLASH_START) %
+              INTERNAL_FLASH_SECTOR_SIZE) != 0U)) {
         return false;
     }
 
-    firstSector = (APP_FLASH_ADDRESS - INTERNAL_FLASH_START) /
-                  INTERNAL_FLASH_SECTOR_SIZE;
-    sectorCount = ((uint32_t)firmwareSize + INTERNAL_FLASH_SECTOR_SIZE - 1U) /
-                  INTERNAL_FLASH_SECTOR_SIZE;
-
     erase.TypeErase = FLASH_TYPEERASE_SECTORS;
     erase.Banks = FLASH_BANK_1;
-    erase.Sector = firstSector;
-    erase.NbSectors = sectorCount;
+    erase.Sector = (address - INTERNAL_FLASH_START) /
+                   INTERNAL_FLASH_SECTOR_SIZE;
+    erase.NbSectors = 1U;
     erase.VoltageRange = FLASH_VOLTAGE_RANGE_3;
 
     if (HAL_FLASH_Unlock() != HAL_OK) {

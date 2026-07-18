@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-bool InnerFlashEraseApp(size_t firmwareSize);
+bool InnerFlashEraseSector(uint32_t address);
 bool InnerFlashProgram(uint32_t address, const void *data, size_t length);
 
 #endif
