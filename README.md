@@ -15,6 +15,22 @@ USB mass-storage recovery mode.
 Recovery exposes the FatFs partition over USB MSC. The **Wipe Device** button
 is intentionally non-destructive and only displays `Not supported yet`.
 
+## Update package
+
+`update.bin` may contain up to eight OTA segments concatenated without padding.
+The bootloader parses each segment from its JSON header and verifies every
+segment before modifying any target. Installation progress is shown separately
+for each segment.
+
+- `~update!` writes to the JSON `targetAddress`. Internal application Flash and
+  external NOR before the FatFs partition are supported. Legacy packages with
+  no address default to `0x08020000`.
+- `~file!` writes the decompressed data to JSON `targetPath` on FatFs volume
+  `0:`. The destination directory must already exist.
+- A target whose size and CRC32 already match `originalFileSize` and
+  `originalCrc32` is skipped. This also lets an interrupted multi-segment update
+  continue without rewriting completed segments.
+
 ## Build
 
 ```bat
@@ -27,10 +43,9 @@ is intentionally non-destructive and only displays `Not supported yet`.
 
 ## Flash layout status
 
-The application address in `src/core/flash_layout.h` is provisional. The
-prism_h7 application project has not been relocated. Do not deploy the
-bootloader and application together until the final internal-Flash partition
-has been approved and both projects use the same application address.
+The bootloader and prism_h7 application both use `0x08020000` as the default
+application address. Internal update targets are restricted to the application
+region so an OTA package cannot overwrite the bootloader.
 
 FatFs uses OEM code page 437 with long-file-name support disabled. The large
 Japanese conversion table (`ffunicode.c`) is not linked.

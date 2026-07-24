@@ -3,8 +3,6 @@
 
 #include <stdint.h>
 
-/* Provisional until the bootloader size is measured and the final partition is
- * approved. The application project has not been relocated yet. */
 #ifndef APP_FLASH_ADDRESS
 #define APP_FLASH_ADDRESS 0x08020000U
 #endif
