@@ -2,7 +2,7 @@
 
 #include <stdio.h>
 
-#include "main.h"
+#include "stm32h7xx_hal.h"
 
 #define SD_TRANSFER_TIMEOUT_MS 5000U
 #define SD_CLOCK_DIV           4U

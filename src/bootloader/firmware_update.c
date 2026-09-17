@@ -14,7 +14,7 @@
 #include "ff.h"
 #include "flash_layout.h"
 #include "flash_map.h"
-#include "main.h"
+#include "stm32h7xx_hal.h"
 #include "ota_key.h"
 #include "quicklz.h"
 #include "reduced_gl.h"

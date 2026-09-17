@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "flash_layout.h"
-#include "main.h"
+#include "stm32h7xx_hal.h"
 
 #define FLASH_WORD_SIZE 32U
 

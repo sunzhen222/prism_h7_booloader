@@ -1,6 +1,6 @@
 #include "drv_uart.h"
 
-#include "main.h"
+#include "stm32h7xx_hal.h"
 #include "user_assert.h"
 
 UART_HandleTypeDef huart1;

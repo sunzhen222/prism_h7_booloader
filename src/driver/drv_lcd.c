@@ -1,7 +1,7 @@
 #include "drv_lcd.h"
 
 #include "drv_fmc.h"
-#include "main.h"
+#include "stm32h7xx_hal.h"
 
 #define LCD_FMC_BASE_ADDRESS 0x60000000UL
 #define LCD_FMC_DATA_ADDRESS (LCD_FMC_BASE_ADDRESS + (1UL << 17))

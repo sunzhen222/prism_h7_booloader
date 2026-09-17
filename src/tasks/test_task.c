@@ -3,7 +3,7 @@
 #include <stdio.h>
 
 #include "cmsis_os2.h"
-#include "main.h"
+#include "stm32h7xx_hal.h"
 #include "user_assert.h"
 
 static void TestTask(void *argument);

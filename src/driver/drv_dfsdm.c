@@ -1,6 +1,6 @@
 #include "drv_dfsdm.h"
 
-#include "main.h"
+#include "stm32h7xx_hal.h"
 #include "user_assert.h"
 
 DFSDM_Channel_HandleTypeDef hdfsdm1_channel2;

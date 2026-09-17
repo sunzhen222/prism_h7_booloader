@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "drv_qspi.h"
-#include "main.h"
+#include "stm32h7xx_hal.h"
 #include "user_assert.h"
 
 #define FLASH_CMD_WRITE_ENABLE     0x06U
